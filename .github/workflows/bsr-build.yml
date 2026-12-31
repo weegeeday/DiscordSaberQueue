@@ -69,9 +69,6 @@ jobs:
         run: |
           base_version="${{ matrix.base }}"
           stripped_refs_version="$base_version"
-          if [ "$base_version" = "1.29.0" ]; then
-            stripped_refs_version="1.29.1"
-          fi
 
           manifest="BSR/SaberQueue/Manifests/$base_version/manifest.json"
           if [ ! -f "$manifest" ]; then
@@ -101,10 +98,12 @@ jobs:
           echo "artifact_name=$artifact_name" >> "$GITHUB_OUTPUT"
 
       - name: Fetch stripped Beat Saber DLLs
-        uses: bsmg/action-beat-saber-dlls@v1
+        uses: actions/checkout@v4
         with:
-          version: ${{ steps.build.outputs.stripped_refs_version }}
-          directory: ${{ github.workspace }}/Refs
+          repository: beat-forge/beatsaber-stripped
+          ref: version/${{ steps.build.outputs.stripped_refs_version }}
+          path: Refs
+          fetch-depth: 1
 
       - name: Acquire mod references
         shell: pwsh
