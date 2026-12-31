@@ -1,0 +1,190 @@
+name: Build SaberQueue (BSR)
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_version:
+        description: Beat Saber base version to build
+        required: true
+        default: 1.40.0
+        type: choice
+        options:
+          - All
+          - 1.29.0
+          - 1.37.1
+          - 1.38.0
+          - 1.40.0
+          - 1.42.0
+  push:
+    branches:
+      - main
+    paths:
+      - "BSR/**"
+      - ".github/workflows/bsr-build.yml"
+      - ".github/bsr-version-matrix.json"
+  pull_request:
+    paths:
+      - "BSR/**"
+      - ".github/workflows/bsr-build.yml"
+      - ".github/bsr-version-matrix.json"
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-22.04
+    outputs:
+      versions: ${{ steps.plan.outputs.versions }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Plan build matrix
+        id: plan
+        run: |
+          selected="${{ inputs.base_version }}"
+          if [ -z "$selected" ] || [ "$selected" = "All" ]; then
+            matrix="$(jq -c '.versions' .github/bsr-version-matrix.json)"
+          else
+            matrix="$(jq -c --arg selected "$selected" '[.versions[] | select(.base == $selected)]' .github/bsr-version-matrix.json)"
+          fi
+
+          if [ "$matrix" = "[]" ]; then
+            echo "Unsupported base version: $selected" >&2
+            exit 1
+          fi
+
+          echo "versions=$matrix" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: plan
+    name: Build SaberQueue (${{ matrix.base }})
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.plan.outputs.versions) }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup dotnet
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Read build configuration
+        id: build
+        run: |
+          base_version="${{ matrix.base }}"
+          stripped_refs_version="$base_version"
+          if [ "$base_version" = "1.29.0" ]; then
+            stripped_refs_version="1.29.1"
+          fi
+
+          manifest="BSR/SaberQueue/Manifests/$base_version/manifest.json"
+          if [ ! -f "$manifest" ]; then
+            manifest="BSR/SaberQueue/manifest.json"
+          fi
+
+          game_version="$(jq -er '.gameVersion | select(type == "string" and length > 0)' "$manifest")"
+          plugin_version="$(jq -er '.version | select(type == "string" and length > 0)' "$manifest")"
+          if [ "$game_version" != "$base_version" ]; then
+            echo "$manifest targets Beat Saber $game_version instead of $base_version" >&2
+            exit 1
+          fi
+          if ! grep -Fq "BS$base_version" BSR/SaberQueue/SaberQueue.csproj; then
+            echo "SaberQueue.csproj does not define a build platform for Beat Saber $base_version" >&2
+            exit 1
+          fi
+
+          compatible_versions='${{ toJson(matrix.compatible) }}'
+          artifact_game_version="$(echo "$compatible_versions" | jq -r '.[0] + "-to-" + .[-1]')"
+          short_sha="$(echo "$GITHUB_SHA" | cut -c1-7)"
+          artifact_name="SaberQueue-v$plugin_version-bs$artifact_game_version-$short_sha"
+
+          echo "base_version=$base_version" >> "$GITHUB_OUTPUT"
+          echo "stripped_refs_version=$stripped_refs_version" >> "$GITHUB_OUTPUT"
+          echo "game_version=$game_version" >> "$GITHUB_OUTPUT"
+          echo "manifest=$manifest" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=$artifact_name" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch stripped Beat Saber DLLs
+        uses: bsmg/action-beat-saber-dlls@v1
+        with:
+          version: ${{ steps.build.outputs.stripped_refs_version }}
+          directory: ${{ github.workspace }}/Refs
+
+      - name: Acquire mod references
+        shell: pwsh
+        run: |
+          $gameVersion = "${{ steps.build.outputs.game_version }}"
+          $manifest = Get-Content "${{ steps.build.outputs.manifest }}" -Raw | ConvertFrom-Json
+          $dependencies = @($manifest.dependsOn.PSObject.Properties.Name)
+          $response = Invoke-RestMethod -Uri "https://beatmods.com/api/mods?gameVersion=$gameVersion&status=verified"
+
+          foreach ($name in $dependencies) {
+            $entry = $response.mods | Where-Object { $_.mod.name -eq $name } | Select-Object -First 1
+            if ($null -eq $entry) {
+              throw "No verified version of '$name' exists on BeatMods for Beat Saber $gameVersion"
+            }
+
+            $version = $entry.latest
+            Invoke-WebRequest -Uri "https://beatmods.com/cdn/mod/$($version.zipHash).zip" -OutFile "$name.zip"
+            Expand-Archive -LiteralPath "$name.zip" -DestinationPath Refs -Force
+          }
+
+      - name: Verify build references
+        run: |
+          references=(
+            "Refs/Beat Saber_Data/Managed/Main.dll"
+            "Refs/Beat Saber_Data/Managed/netstandard.dll"
+            "Refs/Beat Saber_Data/Managed/IPA.Loader.dll"
+            "Refs/Plugins/BSML.dll"
+            "Refs/Plugins/SiraUtil.dll"
+            "Refs/Plugins/SongCore.dll"
+          )
+
+          for reference in "${references[@]}"; do
+            if [ ! -f "$reference" ]; then
+              echo "Required build reference is missing: $reference" >&2
+              exit 1
+            fi
+          done
+
+      - name: Build
+        env:
+          FrameworkPathOverride: /usr/lib/mono/4.8-api
+        run: |
+          dotnet build BSR/SaberQueue.sln \
+            --configuration Release \
+            -p:Platform="BS${{ steps.build.outputs.base_version }}" \
+            -p:CherryTargetVersion="${{ steps.build.outputs.base_version }}" \
+            -p:LocalRefsDir="${{ github.workspace }}/Refs" \
+            -p:GameReferences="${{ github.workspace }}/Refs" \
+            -p:DisableCopyToGame=True \
+            -p:DisableZipRelease=False
+
+      - name: Find artifact
+        id: artifact
+        run: |
+          output="BSR/SaberQueue/bin/${{ steps.build.outputs.base_version }}/Release"
+          artifact="$(find "$output" -path '*/zip/*.zip' -type f | sort | head -n 1)"
+          if [ -z "$artifact" ]; then
+            echo "No distributable ZIP was produced under $output" >&2
+            find "$output" -maxdepth 4 -type f -print 2>/dev/null | sort >&2
+            exit 1
+          fi
+
+          staging="${{ runner.temp }}/${{ steps.build.outputs.artifact_name }}"
+          mkdir -p "$staging"
+          unzip -q "$artifact" -d "$staging"
+          echo "path=$staging" >> "$GITHUB_OUTPUT"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.build.outputs.artifact_name }}
+          path: ${{ steps.artifact.outputs.path }}/*
+          if-no-files-found: error

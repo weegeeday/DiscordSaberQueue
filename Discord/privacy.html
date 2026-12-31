@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy Policy: SaberQueue</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="header">
+        <h1 class="header-title">Privacy Policy</h1>
+        <div class="header-meta">
+          <span class="badge">Effective December 30, 2026</span>
+        </div>
+      </header>
+
+      <article class="card prose">
+        <p>
+          <strong>SaberQueue</strong> (operated by <strong>weegeeday</strong> at
+          <a href="https://bsr.weegeeday.com">bsr.weegeeday.com</a>) is a Discord Activity and
+          companion web tool for managing song requests in Beat Saber. This policy explains what
+          information we collect, how we use it, and how long we keep it.
+        </p>
+
+        <h2>1. Information We Process</h2>
+        <ul>
+          <li>
+            <strong>Discord Account Info (<code>identify</code> scope):</strong> When you authorize
+            the Activity in Discord, we receive your Discord User ID, username, and display name.
+            We use this only to show who requested a song, enforce per-user cooldowns and queue
+            limits, and let you remove your own pending requests.
+          </li>
+          <li>
+            <strong>Discord Activity Instance ID:</strong> Used to keep everyone in the same voice
+            channel Activity synced to the same Beat Saber room code.
+          </li>
+          <li>
+            <strong>Room &amp; Queue Data:</strong> Temporary 8-character room codes, random room
+            secrets (for host/Beat Saber control), installed mod flags, queue settings, cooldown
+            timestamps, and BeatSaver song metadata (map key, title, mapper, duration, BPM, and
+            cover URL).
+          </li>
+        </ul>
+
+        <h2>2. What We Do Not Do</h2>
+        <ul>
+          <li>We do <strong>not</strong> sell, rent, or trade your personal information.</li>
+          <li>We do <strong>not</strong> use advertising networks, third-party analytics, or tracking cookies.</li>
+          <li>We do <strong>not</strong> request access to your email address, messages, servers, or friends list.</li>
+          <li>We do <strong>not</strong> store your Discord OAuth access token after authenticating your session.</li>
+        </ul>
+
+        <h2>3. Third-Party Services</h2>
+        <p>The service relies on the following third parties to operate:</p>
+        <ul>
+          <li>
+            <strong>Discord:</strong> hosts the Activity iframe, handles OAuth authorization, and
+            proxies Activity traffic.
+          </li>
+          <li>
+            <strong>Cloudflare:</strong> hosts the website, Workers API, and temporary Durable
+            Object storage.
+          </li>
+          <li>
+            <strong>BeatSaver</strong> (<code>api.beatsaver.com</code>): searched directly from
+            the Activity to look up song metadata and map keys.
+          </li>
+        </ul>
+
+        <h2>4. Data Retention &amp; Deletion</h2>
+        <ul>
+          <li>
+            <strong>Automatic Deletion:</strong> Room state, queued song requests, requester IDs,
+            and cooldown records are stored temporarily in Cloudflare Durable Objects and are
+            automatically deleted:
+            <ul>
+              <li>immediately when the host ends the session,</li>
+              <li>5 minutes after the Beat Saber mod disconnects without reconnecting, or</li>
+              <li>no later than 12 hours after the room is created.</li>
+            </ul>
+          </li>
+          <li>
+            <strong>Self-Service Removal:</strong> While a room is active, you can remove your own
+            pending song requests directly from the Discord Activity.
+          </li>
+          <li>
+            <strong>Manual Requests:</strong> If you have questions or privacy requests, contact
+            us using the details below.
+          </li>
+        </ul>
+
+        <h2>5. Children's Privacy</h2>
+        <p>
+          This service is intended only for users who meet Discord's minimum age requirement (at
+          least 13 years old, or the minimum age required in your country). We do not knowingly
+          collect information from children under 13.
+        </p>
+
+        <h2>6. Changes to This Policy</h2>
+        <p>
+          We may update this Privacy Policy as the service evolves. Changes will be posted on this
+          page with an updated effective date.
+        </p>
+
+        <h2>7. Contact</h2>
+        <p>
+          Operator: <strong>weegeeday</strong><br />
+          Email: <a href="mailto:weegeeday@weegeeday.com">weegeeday@weegeeday.com</a><br />
+          GitHub:
+          <a href="https://github.com/weegeeday/DiscordSaberQueue/issues" rel="noopener noreferrer"
+            >github.com/weegeeday/DiscordSaberQueue/issues</a
+          >
+        </p>
+      </article>
+
+      <footer class="footer">
+        <a href="/">Activity</a>
+        <a href="/manage">Manage</a>
+        <a href="/tos">Terms of Service</a>
+      </footer>
+    </main>
+  </body>
+</html>

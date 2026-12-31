@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>SaberQueue</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body class="activity-body">
+    <!-- Shown when opened outside Discord (no standalone preview mode) -->
+    <main id="landing-page" class="landing hidden" aria-labelledby="landing-title">
+      <div class="app landing-app">
+        <header class="header">
+          <h1 id="landing-title" class="header-title">SaberQueue</h1>
+        </header>
+
+        <section class="card prose">
+          <p>
+            <strong>SaberQueue</strong> lets friends in a Discord voice channel search
+            BeatSaver, preview songs, and queue Beat Saber maps straight to a live session using
+            an 8-character room code.
+          </p>
+
+          <h2>How It Works</h2>
+          <ul>
+            <li>The host starts Beat Saber (with the companion mod) to generate a room code and open their private <code>/manage</code> queue panel.</li>
+            <li>Friends launch this Activity inside a Discord voice channel and enter the room code once: everyone in the call syncs automatically.</li>
+            <li>Search BeatSaver, listen to audio previews, and request maps. Maps that require mods the host doesn't have (or that were played within the last 30 minutes) are blocked automatically.</li>
+          </ul>
+
+          <p class="muted">
+            To use the request queue, launch <strong>SaberQueue</strong> from the
+            <strong>Activities</strong> button inside Discord.
+          </p>
+        </section>
+
+        <footer class="footer">
+          <a href="https://github.com/weegeeday/DiscordSaberQueue" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://beatsaver.com" target="_blank" rel="noopener noreferrer">BeatSaver</a>
+          <a href="/privacy">Privacy Policy</a>
+          <a href="/tos">Terms of Service</a>
+        </footer>
+      </div>
+    </main>
+
+    <div id="activity-shell" class="activity-shell" data-mobile-tab="songs">
+      <!-- Mobile-only tab switcher -->
+      <nav class="mobile-tabs" aria-label="Activity sections">
+        <button type="button" class="mobile-tab is-active" data-tab="songs" aria-pressed="true">
+          Songs
+        </button>
+        <button type="button" class="mobile-tab" data-tab="queue" aria-pressed="false">
+          Queue <span id="mobile-queue-count" class="mobile-tab-count">0</span>
+        </button>
+      </nav>
+
+      <!-- Left: Search, filters, scrollable song card grid -->
+      <main class="songs-pane" aria-label="BeatSaver song browser">
+        <div class="toolbar">
+          <form id="search-form" class="toolbar-search" novalidate>
+            <label for="search-input" class="visually-hidden">Search BeatSaver or paste BSR key / URL</label>
+            <input
+              type="text"
+              id="search-input"
+              name="query"
+              placeholder="Search BeatSaver, !bsr key, or URL..."
+              autocomplete="off"
+              enterkeyhint="search"
+            />
+            <select id="sort-select" name="sortOrder" aria-label="Sort songs">
+              <option value="Rating">Rating</option>
+              <option value="Latest">Latest</option>
+              <option value="Curated">Curated</option>
+              <option value="Relevance">Relevance</option>
+            </select>
+            <button type="submit" id="search-button">Search</button>
+          </form>
+
+          <div class="toolbar-filters">
+            <div class="filter-pills" role="group" aria-label="Map filters">
+              <button type="button" class="pill" data-filter="ranked" aria-pressed="false">Ranked</button>
+              <button type="button" class="pill" data-filter="curated" aria-pressed="false">Curated</button>
+              <button type="button" class="pill" data-filter="verified" aria-pressed="false">Verified</button>
+              <button type="button" class="pill" data-filter="chroma" aria-pressed="false">Chroma</button>
+              <button type="button" class="pill" data-filter="noodle" aria-pressed="false">Noodle</button>
+            </div>
+            <div class="nps-range">
+              <label for="min-nps-input" class="nps-label">NPS</label>
+              <input type="number" id="min-nps-input" min="0" max="50" step="0.5" placeholder="Min" aria-label="Minimum NPS" />
+              <span class="muted">–</span>
+              <input type="number" id="max-nps-input" min="0" max="50" step="0.5" placeholder="Max" aria-label="Maximum NPS" />
+            </div>
+          </div>
+
+          <div id="request-status" class="status-banner" role="status" aria-live="polite"></div>
+        </div>
+
+        <div id="songs-grid" class="songs-grid" aria-live="polite"></div>
+        <div id="grid-loader" class="grid-loader hidden" role="status" aria-label="Loading more songs">
+          <span class="spinner" aria-hidden="true"></span>
+          <span class="visually-hidden">Loading songs...</span>
+        </div>
+        <div id="grid-error" class="grid-error hidden" role="alert">
+          <span id="grid-error-text" class="muted"></span>
+          <button type="button" id="grid-retry-button" class="btn-secondary">Retry</button>
+        </div>
+      </main>
+
+      <!-- Right: User + Room Key card, Live Queue card -->
+      <aside class="sidebar" aria-label="Session and queue">
+        <section class="card sidebar-top" aria-labelledby="session-heading">
+          <h2 id="session-heading" class="visually-hidden">User and room key</h2>
+          <div class="sidebar-user-row">
+            <span id="user-badge" class="sidebar-username">Connecting...</span>
+            <span id="queue-badge" class="badge hidden">No room</span>
+          </div>
+
+          <form id="room-form" class="sidebar-key-form" novalidate>
+            <label for="room-code-input" class="sidebar-key-label">key:</label>
+            <input
+              type="text"
+              id="room-code-input"
+              name="roomCode"
+              class="room-code-input"
+              placeholder="ABCD2345"
+              maxlength="12"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              enterkeyhint="go"
+            />
+            <button type="submit" id="link-button" class="btn-small">Join</button>
+          </form>
+
+          <div class="sidebar-room-actions">
+            <div id="room-status" class="status-banner" role="status" aria-live="polite"></div>
+            <button type="button" id="unlink-button" class="btn-secondary btn-tiny hidden">Unlink</button>
+          </div>
+          <div id="room-rules" class="muted sidebar-rules"></div>
+        </section>
+
+        <section class="card sidebar-queue" aria-labelledby="queue-heading">
+          <div class="section-header">
+            <h2 id="queue-heading" class="section-title">Queue</h2>
+            <span id="queue-count" class="muted">0 queued</span>
+          </div>
+
+          <ul id="queue-list" class="queue-list" aria-live="polite"></ul>
+
+          <footer class="sidebar-footer">
+            <a href="https://beatsaver.com" target="_blank" rel="noopener noreferrer">BeatSaver</a>
+            <a href="/privacy">Privacy</a>
+            <a href="/tos">TOS</a>
+          </footer>
+        </section>
+      </aside>
+    </div>
+
+    <!-- Song Detail Modal -->
+    <dialog id="song-modal" class="song-modal" aria-labelledby="modal-title">
+      <div class="modal-inner">
+        <div class="modal-top">
+          <div class="modal-cover-wrap">
+            <img id="modal-cover" class="modal-cover" alt="" />
+            <button type="button" id="modal-preview-btn" class="preview-btn modal-preview-btn" aria-label="Play audio preview">▶</button>
+          </div>
+          <div class="modal-heading">
+            <h2 id="modal-title" class="modal-title"></h2>
+            <div id="modal-mapper" class="muted"></div>
+            <div id="modal-stats" class="modal-stats"></div>
+            <div id="modal-badges" class="modal-badges"></div>
+            <div class="modal-actions">
+              <button type="button" id="modal-request-btn">Request</button>
+              <a id="modal-bs-link" class="btn-link" href="#" target="_blank" rel="noopener noreferrer">BeatSaver</a>
+              <button type="button" id="modal-close-btn" class="btn-secondary">Close</button>
+            </div>
+          </div>
+        </div>
+        <div id="modal-diffs" class="modal-diffs"></div>
+        <p id="modal-description" class="modal-description"></p>
+      </div>
+    </dialog>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

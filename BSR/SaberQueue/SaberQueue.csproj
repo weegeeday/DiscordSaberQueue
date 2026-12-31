@@ -1,0 +1,240 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<ProjectGuid>{7CA368AF-A401-4F16-B914-86EAE7B90A85}</ProjectGuid>
+		<TargetFramework>net48</TargetFramework>
+		<OutputType>Library</OutputType>
+		<ImplicitUsings>disable</ImplicitUsings>
+		<Platforms>AnyCPU;BS1.29.0;BS1.37.1;BS1.38.0;BS1.40.0;BS1.42.0</Platforms>
+		<Configurations>Debug;Release;Dev</Configurations>
+		<Nullable>enable</Nullable>
+		<CherryTargetVersion Condition="'$(CherryTargetVersion)' == '' AND '$(Platform)' == 'BS1.29.0'">1.29.0</CherryTargetVersion>
+		<CherryTargetVersion Condition="'$(CherryTargetVersion)' == '' AND '$(Platform)' == 'BS1.37.1'">1.37.1</CherryTargetVersion>
+		<CherryTargetVersion Condition="'$(CherryTargetVersion)' == '' AND '$(Platform)' == 'BS1.38.0'">1.38.0</CherryTargetVersion>
+		<CherryTargetVersion Condition="'$(CherryTargetVersion)' == '' AND '$(Platform)' == 'BS1.40.0'">1.40.0</CherryTargetVersion>
+		<CherryTargetVersion Condition="'$(CherryTargetVersion)' == '' AND '$(Platform)' == 'BS1.42.0'">1.42.0</CherryTargetVersion>
+		<CherryTargetVersion Condition="'$(CherryTargetVersion)' == ''">1.42.0</CherryTargetVersion>
+		<LegatoSourceVersion>1.44.1</LegatoSourceVersion>
+		<LegatoTargetVersion>$(CherryTargetVersion)</LegatoTargetVersion>
+		<CherryVersionedRefsDir Condition="'$(CherryRefsRoot)' != ''">$(CherryRefsRoot)\$(CherryTargetVersion)</CherryVersionedRefsDir>
+		<LocalRefsDir Condition="'$(LocalRefsDir)' == '' AND Exists('$(CherryVersionedRefsDir)\Beat Saber_Data\Managed')">$(CherryVersionedRefsDir)</LocalRefsDir>
+		<LocalRefsDir Condition="'$(LocalRefsDir)' == '' AND '$(CherryTargetVersion)' == '1.42.0' AND Exists('$(CherryRefsRoot)\Beat Saber_Data\Managed')">$(CherryRefsRoot)</LocalRefsDir>
+		<LocalRefsDir Condition="'$(LocalRefsDir)' == '' AND Exists('$(RepositoryRoot)..\Refs\Beat Saber_Data\Managed')">$(RepositoryRoot)..\Refs</LocalRefsDir>
+		<GameReferences Condition="'$(GameReferences)' == '' AND '$(BeatSaberDir)' != ''">$(BeatSaberDir)</GameReferences>
+		<GameReferences Condition="'$(GameReferences)' == '' AND '$(LocalRefsDir)' != ''">$(LocalRefsDir)</GameReferences>
+		<GameReferences Condition="'$(GameReferences)' == '' AND '$(GameDirectory)' != ''">$(GameDirectory)</GameReferences>
+		<GameDirectory Condition="'$(GameDirectory)' == '' AND '$(GameReferences)' != ''">$(GameReferences)</GameDirectory>
+		<BeatSaberDir Condition="'$(BeatSaberDir)' == '' AND '$(GameReferences)' != ''">$(GameReferences)</BeatSaberDir>
+		<ManifestPath Condition="'$(ManifestPath)' == '' AND Exists('$(MSBuildProjectDirectory)\Manifests\$(CherryTargetVersion)\manifest.json')">Manifests\$(CherryTargetVersion)\manifest.json</ManifestPath>
+		<ManifestPath Condition="'$(ManifestPath)' == ''">manifest.json</ManifestPath>
+		<AppOutputBase>$(MSBuildProjectDirectory)\</AppOutputBase>
+		<Copyright>Copyright © Auros 2021, weegeeday 2026</Copyright>
+		<AssemblyName>SaberQueue</AssemblyName>
+		<RootNamespace>SaberQueue</RootNamespace>
+		<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+		<BSMTProjectType>BSIPA</BSMTProjectType>
+	</PropertyGroup>
+	<PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+		<Optimize>true</Optimize>
+		<OutputPath>bin\Release\</OutputPath>
+		<DebugType>pdbonly</DebugType>
+	</PropertyGroup>
+	<PropertyGroup Condition=" '$(Configuration)' == 'Release' AND '$(Platform)' != 'AnyCPU' ">
+		<Optimize>true</Optimize>
+		<OutputPath>bin\$(CherryTargetVersion)\Release\</OutputPath>
+		<DebugType>pdbonly</DebugType>
+	</PropertyGroup>
+	<PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
+		<Optimize>false</Optimize>
+		<OutputPath>bin\$(CherryTargetVersion)\Debug\</OutputPath>
+		<DebugType>full</DebugType>
+	</PropertyGroup>
+	<PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Dev|AnyCPU' ">
+		<Optimize>false</Optimize>
+		<OutputPath>bin\Dev\</OutputPath>
+		<DebugType>full</DebugType>
+		<DefineConstants>DEBUG;TRACE;USE_HOT_RELOAD</DefineConstants>
+	</PropertyGroup>
+	<PropertyGroup Condition=" '$(Configuration)' == 'Dev' AND '$(Platform)' != 'AnyCPU' ">
+		<Optimize>false</Optimize>
+		<OutputPath>bin\$(CherryTargetVersion)\Dev\</OutputPath>
+		<DebugType>full</DebugType>
+		<DefineConstants>DEBUG;TRACE;USE_HOT_RELOAD</DefineConstants>
+	</PropertyGroup>
+	<PropertyGroup Condition="'$(NCrunch)' == '1'">
+		<DisableCopyToGame>True</DisableCopyToGame>
+		<DisableZipRelease>True</DisableZipRelease>
+	</PropertyGroup>
+	<ItemGroup>
+		<None Remove="Resources\cherry.png" />
+		<None Remove="Views\saberqueue-settings-view.bsml" />
+		<None Remove="Views\open-settings-view.bsml" />
+		<None Remove="Views\request-view.bsml" />
+	</ItemGroup>
+	<ItemGroup>
+		<Reference Include="BGLib.DotnetExtension" Condition="Exists('$(BeatSaberDir)\Beat Saber_Data\Managed\BGLib.DotnetExtension.dll')">
+			<HintPath>$(BeatSaberDir)\Beat Saber_Data\Managed\BGLib.DotnetExtension.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="Interactable" Condition="Exists('$(BeatSaberDir)\Beat Saber_Data\Managed\Interactable.dll')">
+			<HintPath>$(BeatSaberDir)\Beat Saber_Data\Managed\Interactable.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="UnityEngine.ImageConversionModule">
+			<HintPath>$(BeatSaberDir)\Beat Saber_Data\Managed\UnityEngine.ImageConversionModule.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="UnityEngine.IMGUIModule">
+			<HintPath>$(BeatSaberDir)\Beat Saber_Data\Managed\UnityEngine.IMGUIModule.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="BeatmapCore">
+			<HintPath>$(BeatSaberDir)\Beat Saber_Data\Managed\BeatmapCore.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="BeatSaber.ViewSystem" Condition="Exists('$(BeatSaberDir)\Beat Saber_Data\Managed\BeatSaber.ViewSystem.dll')">
+			<HintPath>$(BeatSaberDir)\Beat Saber_Data\Managed\BeatSaber.ViewSystem.dll</HintPath>
+			<Private>False</Private>
+			<Publicize>true</Publicize>
+		</Reference>
+		<Reference Include="BSML">
+			<HintPath>$(BeatSaberDir)\Plugins\BSML.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="System.Net.Http" />
+		<Reference Include="GameplayCore">
+			<HintPath>$(BeatSaberDir)\Beat Saber_Data\Managed\GameplayCore.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="Hive.Versioning">
+			<HintPath>$(BeatSaberDir)\Libs\Hive.Versioning.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="HMRendering">
+			<HintPath>$(BeatSaberDir)\Beat Saber_Data\Managed\HMRendering.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="netstandard">
+			<HintPath>$(GameReferences)\Beat Saber_Data\Managed\netstandard.dll</HintPath>
+		</Reference>
+		<Reference Include="Newtonsoft.Json">
+			<HintPath>$(BeatSaberDir)\Libs\Newtonsoft.Json.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="Rendering">
+			<HintPath>$(BeatSaberDir)\Beat Saber_Data\Managed\Rendering.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="SemVer">
+			<HintPath>$(BeatSaberDir)\Libs\SemVer.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="SiraUtil">
+			<HintPath>$(BeatSaberDir)\Plugins\SiraUtil.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="SongCore">
+			<HintPath>$(BeatSaberDir)\Plugins\SongCore.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="Tweening" Condition="Exists('$(BeatSaberDir)\Beat Saber_Data\Managed\Tweening.dll')">
+			<HintPath>$(BeatSaberDir)\Beat Saber_Data\Managed\Tweening.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="UnityEngine">
+			<HintPath>$(BeatSaberDir)\Beat Saber_Data\Managed\UnityEngine.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="Unity.TextMeshPro">
+			<HintPath>$(BeatSaberDir)\Beat Saber_Data\Managed\Unity.TextMeshPro.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="Unity.Mathematics" Condition="Exists('$(BeatSaberDir)\Beat Saber_Data\Managed\Unity.Mathematics.dll')">
+			<HintPath>$(BeatSaberDir)\Beat Saber_Data\Managed\Unity.Mathematics.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="UnityEngine.AudioModule">
+			<HintPath>$(BeatSaberDir)\Beat Saber_Data\Managed\UnityEngine.AudioModule.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="UnityEngine.UI">
+			<HintPath>$(BeatSaberDir)\Beat Saber_Data\Managed\UnityEngine.UI.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="UnityEngine.CoreModule">
+			<HintPath>$(BeatSaberDir)\Beat Saber_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="UnityEngine.UIElementsModule">
+			<HintPath>$(BeatSaberDir)\Beat Saber_Data\Managed\UnityEngine.UIElementsModule.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="UnityEngine.UIModule">
+			<HintPath>$(BeatSaberDir)\Beat Saber_Data\Managed\UnityEngine.UIModule.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="UnityEngine.VRModule">
+			<HintPath>$(BeatSaberDir)\Beat Saber_Data\Managed\UnityEngine.VRModule.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="Main">
+			<HintPath>$(BeatSaberDir)\Beat Saber_Data\Managed\Main.dll</HintPath>
+			<Private>False</Private>
+			<Publicize>true</Publicize>
+		</Reference>
+		<Reference Include="BeatSaber.Settings" Condition="Exists('$(BeatSaberDir)\Beat Saber_Data\Managed\BeatSaber.Settings.dll')">
+			<HintPath>$(BeatSaberDir)\Beat Saber_Data\Managed\BeatSaber.Settings.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="HMLib">
+			<HintPath>$(BeatSaberDir)\Beat Saber_Data\Managed\HMLib.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="HMUI">
+			<HintPath>$(BeatSaberDir)\Beat Saber_Data\Managed\HMUI.dll</HintPath>
+			<Private>False</Private>
+			<Publicize>true</Publicize>
+		</Reference>
+		<Reference Include="IPA.Loader">
+			<HintPath>$(BeatSaberDir)\Beat Saber_Data\Managed\IPA.Loader.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="VRUI">
+			<HintPath>$(BeatSaberDir)\Beat Saber_Data\Managed\VRUI.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="Zenject">
+			<HintPath>$(BeatSaberDir)\Beat Saber_Data\Managed\Zenject.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+		<Reference Include="Zenject-usage">
+			<HintPath>$(BeatSaberDir)\Beat Saber_Data\Managed\Zenject-usage.dll</HintPath>
+			<Private>False</Private>
+		</Reference>
+	</ItemGroup>
+	<ItemGroup>
+		<EmbeddedResource Include="$(ManifestPath)" LogicalName="$(AssemblyName).manifest.json" />
+		<EmbeddedResource Include="Resources\cherry.png" />
+		<EmbeddedResource Include="Views\open-settings-view.bsml" />
+		<EmbeddedResource Include="Views\request-view.bsml" />
+		<EmbeddedResource Include="Views\saberqueue-settings-view.bsml" />
+	</ItemGroup>
+	<ItemGroup>
+		<SourceRoot Include="$(MSBuildThisFileDirectory)/" />
+	</ItemGroup>
+	<ItemGroup>
+		<None Include="Cherry.csproj.user" Condition="Exists('Cherry.csproj.user')" Visible="false" />
+	</ItemGroup>
+	<ItemGroup>
+		<OutputCopy Include="$(OutputPath)$(AssemblyName).dll" OutputPath="Plugins\$(AssemblyName).dll" />
+		<OutputCopy Include="$(OutputPath)$(AssemblyName).pdb" OutputPath="Plugins\$(AssemblyName).pdb" />
+	</ItemGroup>
+	<ItemGroup>
+		<PackageReference Include="BeatSaberModdingTools.Tasks">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+		<PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" PrivateAssets="all" />
+		<PackageReference Include="LegatoBS" PrivateAssets="all" />
+	</ItemGroup>
+</Project>

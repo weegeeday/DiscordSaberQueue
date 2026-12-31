@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Manage Queue: SaberQueue</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="header">
+        <h1 class="header-title">SaberQueue: Manage Queue</h1>
+        <div class="header-meta">
+          <span id="mod-badge" class="badge">Beat Saber: offline</span>
+          <span id="queue-badge" class="badge">Connecting...</span>
+        </div>
+      </header>
+
+      <section id="auth-error-card" class="card hidden" aria-live="assertive">
+        <h2 class="section-title">Missing or Invalid Room Credentials</h2>
+        <p id="auth-error-text" class="muted">
+          Open this page using the link provided by Beat Saber (<code>/manage?key=...&amp;secret=...</code>).
+        </p>
+      </section>
+
+      <section id="room-info-card" class="card hidden" aria-labelledby="room-info-heading">
+        <div class="room-bar">
+          <div>
+            <h2 id="room-info-heading" class="muted" style="margin: 0 0 0.2rem;">Room Code</h2>
+            <div id="room-code-display" class="room-code-display mono">--------</div>
+          </div>
+          <div class="item-actions">
+            <button type="button" id="copy-code-button" class="btn-secondary">Copy Code</button>
+            <button type="button" id="toggle-queue-button">Close Queue</button>
+            <button type="button" id="close-room-button" class="btn-danger">End Session</button>
+          </div>
+        </div>
+
+        <form id="settings-form" class="settings-grid" novalidate>
+          <div class="field field-narrow">
+            <label for="cooldown-input">Cooldown (seconds)</label>
+            <input
+              type="number"
+              id="cooldown-input"
+              name="cooldownSeconds"
+              min="0"
+              max="3600"
+              step="1"
+              value="0"
+            />
+          </div>
+          <div class="field field-narrow">
+            <label for="max-user-input">Max per user (0 = unlimited)</label>
+            <input
+              type="number"
+              id="max-user-input"
+              name="maxPerUser"
+              min="0"
+              max="50"
+              step="1"
+              value="0"
+            />
+          </div>
+          <button type="submit" id="save-settings-button" class="btn-secondary">Save Limits</button>
+        </form>
+
+        <fieldset class="mods-fieldset">
+          <legend class="muted">Installed Beat Saber Mods (blocks maps requiring unchecked mods)</legend>
+          <div class="mods-grid">
+            <label class="mod-checkbox">
+              <input type="checkbox" id="mod-noodle" checked />
+              Noodle Extensions
+            </label>
+            <label class="mod-checkbox">
+              <input type="checkbox" id="mod-chroma" checked />
+              Chroma
+            </label>
+            <label class="mod-checkbox">
+              <input type="checkbox" id="mod-me" checked />
+              Mapping Extensions
+            </label>
+            <label class="mod-checkbox">
+              <input type="checkbox" id="mod-cinema" checked />
+              Cinema
+            </label>
+            <button type="button" id="save-mods-button" class="btn-secondary btn-small">Sync Mods</button>
+          </div>
+        </fieldset>
+
+        <div id="manage-status" class="status-banner" role="status" aria-live="polite"></div>
+      </section>
+
+      <section id="queue-card" class="card hidden" aria-labelledby="queue-heading">
+        <div class="section-header">
+          <h2 id="queue-heading" class="section-title">Queue</h2>
+          <span id="queue-count" class="muted">0 queued</span>
+        </div>
+
+        <ul id="queue-list" class="list" aria-live="polite"></ul>
+      </section>
+
+      <footer class="footer">
+        <a href="/privacy">Privacy Policy</a>
+        <a href="/tos">Terms of Service</a>
+      </footer>
+    </main>
+
+    <script type="module" src="/src/manage.js"></script>
+  </body>
+</html>
