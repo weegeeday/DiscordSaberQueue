@@ -70,52 +70,54 @@ namespace SaberQueue.UI
 
         private IEnumerator SelectLevelWhenReady(BeatmapLevel level)
         {
-            // Wait until SongCore finishes reloading so the level collection contains the new map.
-            float waited = 0f;
-            while (SongCore.Loader.AreSongsLoading && waited < 10f)
-            {
-                waited += Time.unscaledDeltaTime;
+            while (SongCore.Loader.AreSongsLoading)
                 yield return null;
-            }
 
-            // Give the reactivated song select view a frame to finish rebuilding its table.
             yield return null;
 
             var target = SongCore.Loader.GetLevelById(level.levelID) ?? level;
+            var nav = Active<LevelCollectionNavigationController>().FirstOrDefault();
+            var view = Active<LevelCollectionViewController>().FirstOrDefault();
 
-            bool selected = false;
-            for (int attempt = 0; attempt < 20; attempt++)
+            if (nav == null && view == null)
             {
-                foreach (var controller in Active<LevelCollectionNavigationController>())
-                {
-                    controller.SelectLevel(target);
-                    selected = true;
-                }
-
-                foreach (var controller in Active<LevelCollectionViewController>())
-                {
-                    controller.SelectLevel(target);
-                    selected = true;
-                }
-
-                // Stop retrying as soon as the song selection screen actually shows the requested level.
-                var activeDetail = Active<StandardLevelDetailViewController>().FirstOrDefault();
-                if (activeDetail != null && activeDetail.beatmapLevel != null &&
-                    string.Equals(activeDetail.beatmapLevel.levelID, target.levelID, System.StringComparison.OrdinalIgnoreCase))
-                {
-                    yield break;
-                }
-
-                // Wait a couple frames before retrying in case BetterSongList/SongCore updates asynchronously.
-                yield return null;
-                yield return null;
-                target = SongCore.Loader.GetLevelById(level.levelID) ?? target;
+                _siraLog.Warn("Could not find an active level collection for the requested map.");
+                yield break;
             }
 
-            if (!selected)
-                _siraLog.Warn("Could not find an active level collection for the requested map.");
-            else
-                _siraLog.Warn($"Requested map {target.levelID} did not become selected after retrying.");
+            // If the song was just downloaded, the active table may still hold the pre-refresh array.
+            bool inCurrentTable = view != null
+                && view._levelCollectionTableView != null
+                && view._levelCollectionTableView._beatmapLevels != null
+                && view._levelCollectionTableView._beatmapLevels.Any(l =>
+                    l != null && string.Equals(l.levelID, target.levelID, System.StringComparison.OrdinalIgnoreCase));
+
+            if (!inCurrentTable && nav != null && SongCore.Loader.CustomLevelsPack != null)
+            {
+                _siraLog.Info($"Refreshing CustomLevelsPack in-place to display newly loaded map {target.levelID}.");
+                nav.SetDataForPack(
+                    SongCore.Loader.CustomLevelsPack,
+                    true,
+                    nav._showPracticeButtonInDetailView,
+                    string.IsNullOrEmpty(nav._actionButtonTextInDetailView) ? "PLAY" : nav._actionButtonTextInDetailView,
+                    true
+                );
+                yield return null;
+            }
+
+            if (nav != null)
+                nav.SelectLevel(target);
+            if (view != null)
+                view.SelectLevel(target);
+
+            yield return null;
+
+            var activeDetail = Active<StandardLevelDetailViewController>().FirstOrDefault();
+            if (activeDetail?.beatmapLevel == null ||
+                !string.Equals(activeDetail.beatmapLevel.levelID, target.levelID, System.StringComparison.OrdinalIgnoreCase))
+            {
+                _siraLog.Warn($"SelectLevel completed for {target.levelID}, but detail view shows '{activeDetail?.beatmapLevel?.levelID ?? "null"}'.");
+            }
         }
 
         private static T[] Active<T>() where T : Component

@@ -332,16 +332,16 @@ namespace SaberQueue.UI
             progress.ProgressChanged -= Progress_ProgressChanged;
             if (level != null)
             {
+                // Stay in the request menu and flip the button to Play so the user enters song select when ready.
                 _requestPanelView.SetPlayButtonText("Play");
                 _requestPanelView.SetPlayButtonColor(null);
-                ResetSubPanels();
-                SelectLevelRequested?.Invoke(level);
-                if (_isInHistory) HistoryButtonClicked();
+                _requestPanelView.SetPlayButtonInteractability(true);
             }
             else
             {
                 _requestPanelView.SetPlayButtonText("Download");
                 _requestPanelView.SetPlayButtonColor(_downloadButtonColor);
+                _requestPanelView.SetPlayButtonInteractability(true);
             }
         }
 
