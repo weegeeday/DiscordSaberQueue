@@ -1,6 +1,8 @@
 name: Build SaberQueue (BSR)
 
 on:
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       base_version:
@@ -15,18 +17,6 @@ on:
           - 1.38.0
           - 1.40.0
           - 1.42.0
-  push:
-    branches:
-      - main
-    paths:
-      - "BSR/**"
-      - ".github/workflows/bsr-build.yml"
-      - ".github/bsr-version-matrix.json"
-  pull_request:
-    paths:
-      - "BSR/**"
-      - ".github/workflows/bsr-build.yml"
-      - ".github/bsr-version-matrix.json"
 
 permissions:
   contents: read
