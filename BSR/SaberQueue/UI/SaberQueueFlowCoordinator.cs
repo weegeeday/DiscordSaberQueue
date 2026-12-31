@@ -1,6 +1,7 @@
 using BeatSaberMarkupLanguage;
 using HMUI;
 using SiraUtil.Logging;
+using System.Collections;
 using System.Linq;
 using UnityEngine;
 using Zenject;
@@ -63,22 +64,58 @@ namespace SaberQueue.UI
         {
             _presentingFlowCoordinator.DismissFlowCoordinator(this, () =>
             {
-                bool selected = false;
+                _presentingFlowCoordinator.StartCoroutine(SelectLevelWhenReady(level));
+            });
+        }
+
+        private IEnumerator SelectLevelWhenReady(BeatmapLevel level)
+        {
+            // Wait until SongCore finishes reloading so the level collection contains the new map.
+            float waited = 0f;
+            while (SongCore.Loader.AreSongsLoading && waited < 10f)
+            {
+                waited += Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            // Give the reactivated song select view a frame to finish rebuilding its table.
+            yield return null;
+
+            var target = SongCore.Loader.GetLevelById(level.levelID) ?? level;
+
+            bool selected = false;
+            for (int attempt = 0; attempt < 20; attempt++)
+            {
                 foreach (var controller in Active<LevelCollectionNavigationController>())
                 {
-                    controller.SelectLevel(level);
+                    controller.SelectLevel(target);
                     selected = true;
                 }
 
                 foreach (var controller in Active<LevelCollectionViewController>())
                 {
-                    controller.SelectLevel(level);
+                    controller.SelectLevel(target);
                     selected = true;
                 }
 
-                if (!selected)
-                    _siraLog.Warn("Could not find an active level collection for the requested map.");
-            });
+                // Stop retrying as soon as the song selection screen actually shows the requested level.
+                var activeDetail = Active<StandardLevelDetailViewController>().FirstOrDefault();
+                if (activeDetail != null && activeDetail.beatmapLevel != null &&
+                    string.Equals(activeDetail.beatmapLevel.levelID, target.levelID, System.StringComparison.OrdinalIgnoreCase))
+                {
+                    yield break;
+                }
+
+                // Wait a couple frames before retrying in case BetterSongList/SongCore updates asynchronously.
+                yield return null;
+                yield return null;
+                target = SongCore.Loader.GetLevelById(level.levelID) ?? target;
+            }
+
+            if (!selected)
+                _siraLog.Warn("Could not find an active level collection for the requested map.");
+            else
+                _siraLog.Warn($"Requested map {target.levelID} did not become selected after retrying.");
         }
 
         private static T[] Active<T>() where T : Component
