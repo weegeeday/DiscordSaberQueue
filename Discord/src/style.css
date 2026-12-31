@@ -207,7 +207,8 @@ input[type="text"].room-code-input {
 }
 
 button,
-.btn-link {
+.btn-link,
+.btn-primary-link {
   min-height: 40px;
   padding: 0.5rem 0.9rem;
   font: inherit;
@@ -216,7 +217,7 @@ button,
   color: var(--accent-text);
   background: var(--accent);
   border: 1px solid var(--accent);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   cursor: pointer;
   white-space: nowrap;
   display: inline-flex;
@@ -226,9 +227,19 @@ button,
 }
 
 button:hover:not(:disabled),
-.btn-link:hover {
+.btn-link:hover,
+.btn-primary-link:hover {
   background: #e2e2e2;
   border-color: #e2e2e2;
+}
+
+.prose a.btn-primary-link {
+  color: var(--accent-text);
+  text-decoration: none;
+}
+
+.prose a.btn-primary-link:hover {
+  color: var(--accent-text);
 }
 
 button:active:not(:disabled) {
@@ -420,6 +431,14 @@ a:focus-visible {
 
 .landing-app {
   max-width: 38rem;
+}
+
+.landing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 0.9rem;
+  margin-block-start: 0.5rem;
 }
 
 .activity-shell {

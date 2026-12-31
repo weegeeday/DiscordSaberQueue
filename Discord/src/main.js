@@ -934,11 +934,47 @@ roomCodeInput.addEventListener('keydown', (event) => {
   if (event.key === 'Enter' && event.isComposing) event.preventDefault();
 });
 
+async function loadLatestModRelease() {
+  const btn = document.getElementById('download-mod-btn');
+  const meta = document.getElementById('download-mod-meta');
+  if (!btn || !meta) return;
+
+  try {
+    const res = await fetch(
+      'https://api.github.com/repos/weegeeday/DiscordSaberQueue/releases/latest',
+      { headers: { Accept: 'application/vnd.github+json' } },
+    );
+    if (res.status === 404) {
+      meta.textContent = 'No release published yet.';
+      return;
+    }
+    if (!res.ok) return;
+
+    const release = await res.json();
+    const assets = Array.isArray(release.assets) ? release.assets : [];
+    const dllAsset = assets.find((a) =>
+      String(a.name || '').toLowerCase().endsWith('.dll'),
+    );
+
+    if (dllAsset?.browser_download_url) {
+      btn.href = dllAsset.browser_download_url;
+      btn.textContent = `Download ${dllAsset.name}`;
+      meta.textContent = release.tag_name ? `Latest: ${release.tag_name}` : '';
+    } else if (release.html_url) {
+      btn.href = release.html_url;
+      meta.textContent = release.tag_name ? `Latest: ${release.tag_name}` : '';
+    }
+  } catch {
+    // Keep default Releases page link silently on network errors.
+  }
+}
+
 async function start() {
   const isInsideDiscord = new URLSearchParams(window.location.search).has('frame_id');
   if (!isInsideDiscord) {
     activityShell.classList.add('hidden');
     landingPage.classList.remove('hidden');
+    loadLatestModRelease();
     return;
   }
 
